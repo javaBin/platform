@@ -45,7 +45,7 @@ def load(table):
     return mod
 
 
-def event(service="testteam-platform-test-app", name="SERVICE_TASK_START_IMPAIRED",
+def event(service="testteam-web", name="SERVICE_TASK_START_IMPAIRED",
           time="2026-10-24T10:00:00Z"):
     return {
         "version": "0",
@@ -70,12 +70,12 @@ class EcsStartImpairedTests(unittest.TestCase):
 
     def test_formats_service_and_console_link(self):
         msg = self.mod.format_structured_alert("subject", event())
-        self.assertEqual(msg["text"], "ECS service testteam-platform-test-app cannot start tasks")
+        self.assertEqual(msg["text"], "ECS service testteam-web cannot start tasks")
         rendered = str(msg["blocks"])
         self.assertIn("`javabin-platform`", rendered)
         self.assertIn(
             "https://eu-central-1.console.aws.amazon.com/ecs/v2/clusters/javabin-platform"
-            "/services/testteam-platform-test-app/events?region=eu-central-1",
+            "/services/testteam-web/events?region=eu-central-1",
             rendered,
         )
 
