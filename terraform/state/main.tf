@@ -125,6 +125,53 @@ resource "aws_s3_bucket_public_access_block" "plan_artifacts" {
   restrict_public_buckets = true
 }
 
+# S3.5: state and plan artifacts are only reachable over TLS.
+resource "aws_s3_bucket_policy" "state_tls_only" {
+  bucket = aws_s3_bucket.state.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource = [
+        aws_s3_bucket.state.arn,
+        "${aws_s3_bucket.state.arn}/*",
+      ]
+      Condition = {
+        Bool = { "aws:SecureTransport" = "false" }
+      }
+    }]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.state]
+}
+
+resource "aws_s3_bucket_policy" "plan_artifacts_tls_only" {
+  bucket = aws_s3_bucket.plan_artifacts.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource = [
+        aws_s3_bucket.plan_artifacts.arn,
+        "${aws_s3_bucket.plan_artifacts.arn}/*",
+      ]
+      Condition = {
+        Bool = { "aws:SecureTransport" = "false" }
+      }
+    }]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.plan_artifacts]
+}
+
 resource "aws_s3_bucket_lifecycle_configuration" "plan_artifacts" {
   bucket = aws_s3_bucket.plan_artifacts.id
 
