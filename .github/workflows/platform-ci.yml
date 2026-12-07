@@ -288,9 +288,9 @@ jobs:
           role-session-name: ${{ env.SESSION_NAME }}
 
       # Same as the plan job: registered-teams.auto.tfvars is generated from the
-      # registry at CI time and is not committed in full. Planning against the
-      # committed copy shows every team registered since it was last committed
-      # (their CI and ECS roles) as "to destroy".
+      # registry at CI time, and the committed copy can lag the registry. Planning
+      # against a lagging copy shows every team registered since then (their CI
+      # and ECS roles) as "to destroy".
       - name: Generate GitHub App token
         id: app-token
         uses: actions/create-github-app-token@v2
