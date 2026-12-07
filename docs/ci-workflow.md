@@ -36,8 +36,8 @@ Monday 08:00   ──► securityhub-summary Lambda ──► #javabin-infra-ale
 - Uses `environment: production` (GitHub environment protection)
 - OIDC → `javabin-ci-infra`. The role's trust also pins `job_workflow_ref` to `platform-ci.yml@refs/heads/main`, because the environment-based `sub` claim carries no branch. A workflow on another branch that declares `environment: production` cannot assume it.
 
-### drift
-- Weekly schedule (Monday 06:00 UTC)
+### drift (`drift.yml`)
+- Weekly schedule (Monday 06:00 UTC) and manual `workflow_dispatch`; separate workflow with its own concurrency group; manual runs only from main
 - OIDC → `javabin-ci-infra-plan` (read-only; drift never applies)
 - Syncs `registered-teams.auto.tfvars` from the registry (platform App token) before planning, as the plan job does
 - Runs `terraform plan -detailed-exitcode`

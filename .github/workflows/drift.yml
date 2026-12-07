@@ -1,0 +1,72 @@
+name: Drift Detection
+
+# Plan-only drift check. Kept out of platform-ci.yml so it has its own
+# concurrency group. Manual runs are limited to main: a branch's plan would
+# show that branch's changes as drift.
+on:
+  schedule:
+    # Monday 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: drift-detection
+  cancel-in-progress: false
+
+env:
+  TF_ROOT: terraform/platform
+  AWS_REGION: eu-central-1
+  AWS_ACCOUNT_ID: "553637109631"
+  PLAN_BUCKET: javabin-ci-plan-artifacts-553637109631
+
+jobs:
+  drift:
+    name: Drift Detection
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Set session name
+        # Bot actors (renovate[bot]) contain characters STS rejects in session names
+        run: echo "SESSION_NAME=$(echo "${GITHUB_ACTOR}-${GITHUB_SHA:0:8}-${GITHUB_RUN_ID}" | tr -c 'A-Za-z0-9+=,.@_\n-' '-' | head -c 64)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v6
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.7"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/javabin-ci-infra-plan
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: ${{ env.SESSION_NAME }}
+
+      # Same as the plan job: registered-teams.auto.tfvars is generated from the
+      # registry at CI time, and the committed copy can lag the registry. Planning
+      # against a lagging copy shows every team registered since then (their CI
+      # and ECS roles) as "to destroy".
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.PLATFORM_APP_ID }}
+          private-key: ${{ secrets.PLATFORM_APP_PRIVATE_KEY }}
+          owner: javaBin
+
+      - name: Sync registered teams from GitHub org
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: python3 scripts/sync-registered-teams.py "${{ env.TF_ROOT }}/registered-teams.auto.tfvars"
+
+      - name: Terraform Init
+        working-directory: ${{ env.TF_ROOT }}
+        run: terraform init -input=false
+
+      - name: Check for drift
+        working-directory: ${{ env.TF_ROOT }}
+        run: sh "${{ github.workspace }}/scripts/drift-check.sh" /javabin/slack/platform-resource-alerts-webhook "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

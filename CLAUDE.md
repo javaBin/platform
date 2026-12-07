@@ -143,6 +143,7 @@ terraform/state/
 ```
 .github/workflows/
   platform-ci.yml      Platform's own CI: plan → review → apply
+  drift.yml            Scheduled (Mon 06:00 UTC) + manual plan-only drift check
   javabin.yml          Unified entrypoint (app repos call this)
   detect.yml           Detect repo contents
   build-jvm.yml        Maven or Gradle build + test
