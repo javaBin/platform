@@ -263,12 +263,12 @@ jobs:
         run: sh scripts/sync-team-access.sh
 
   # --------------------------------------------------------------------------
-  # Drift Detection — scheduled weekly, plan-only
+  # Drift Detection — scheduled weekly (also manual dispatch), plan-only
   # --------------------------------------------------------------------------
   drift:
     name: Drift Detection
     runs-on: ubuntu-latest
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
       - name: Set session name
         # Bot actors (renovate[bot]) contain characters STS rejects in session names
