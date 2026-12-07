@@ -120,7 +120,7 @@ AWS Config charges per configuration item ($0.003 each). Every Fargate task
 start/stop creates and deletes an ENI in the platform private subnets, and
 each change re-records the ENI plus its VPC and subnet. In Sept 2026 the
 account recorded ~13k items ($39); ENI, VPC and Subnet were ~7.3k of them
-(~$22), almost all caused by one crash-looping service (`testteam-platform-test-app`,
+(~$22), almost all caused by one crash-looping service (a test service,
 ~80 task starts a day).
 
 ENIs are **not** excluded from recording, because that would weaken Security
