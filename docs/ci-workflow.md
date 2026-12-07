@@ -39,6 +39,7 @@ Monday 08:00   ──► securityhub-summary Lambda ──► #javabin-infra-ale
 ### drift
 - Weekly schedule (Monday 06:00 UTC)
 - OIDC → `javabin-ci-infra-plan` (read-only; drift never applies)
+- Syncs `registered-teams.auto.tfvars` from the registry (platform App token) before planning, as the plan job does
 - Runs `terraform plan -detailed-exitcode`
 - If drift detected, posts to Slack with plan output
 

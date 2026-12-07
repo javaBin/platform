@@ -287,6 +287,23 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: ${{ env.SESSION_NAME }}
 
+      # Same as the plan job: registered-teams.auto.tfvars is generated from the
+      # registry at CI time, and the committed copy can lag the registry. Planning
+      # against a lagging copy shows every team registered since then (their CI
+      # and ECS roles) as "to destroy".
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.PLATFORM_APP_ID }}
+          private-key: ${{ secrets.PLATFORM_APP_PRIVATE_KEY }}
+          owner: javaBin
+
+      - name: Sync registered teams from GitHub org
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: python3 scripts/sync-registered-teams.py "${{ env.TF_ROOT }}/registered-teams.auto.tfvars"
+
       - name: Terraform Init
         working-directory: ${{ env.TF_ROOT }}
         run: terraform init -input=false

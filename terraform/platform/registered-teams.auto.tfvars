@@ -3,6 +3,7 @@
 
 registered_teams = [
   "cupcake",
+  "javazoneweb",
   "jzwatch",
   "testteam",
 ]
