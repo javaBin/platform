@@ -1,7 +1,8 @@
 name: Drift Detection
 
-# Plan-only drift check, kept out of platform-ci.yml so a manual run never
-# overlaps a plan/apply from the same run.
+# Plan-only drift check. Kept out of platform-ci.yml so it has its own
+# concurrency group. Manual runs are limited to main: a branch's plan would
+# show that branch's changes as drift.
 on:
   schedule:
     # Monday 06:00 UTC
@@ -26,6 +27,7 @@ jobs:
   drift:
     name: Drift Detection
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
     steps:
       - name: Set session name
         # Bot actors (renovate[bot]) contain characters STS rejects in session names
