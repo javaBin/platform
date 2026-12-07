@@ -109,6 +109,8 @@ SNS topics, EventBridge rules, Config, GuardDuty, Security Hub, account guardrai
 | Security Hub automation rule (suppress) | ELB.18 on the platform ALB port-80 listener | Redirect-only listener |
 | Security Hub automation rule (suppress) | ECS.20 on `task-definition/{team}-*` for every registered team (one rule per 20 teams) | The `platform_tmp_init` container runs as root only to `chmod 1777 /tmp`; the generator and `ecs-service` reject a root app container |
 
+| Security Hub automation rule (suppress) | `javabin-required-tags` findings on ENIs and automated RDS snapshots | AWS creates these (ECS/Lambda/ELB ENIs, automated snapshots) and Terraform default_tags cannot reach them. The EventBridge required-tags alert excludes the same resource types |
+
 GuardDuty filters only affect new findings; archive existing matches once in the console.
 
 Team SSO roles' `CredentialAccess:IAMUser/AnomalousBehavior` on `ssm:GetParameter` is deliberately not filtered. The `javabin-team-{team}` permission set can read its own team's parameters (`/javabin/apps/{team}/*`, see [team-provisioner](lambda-functions.md#team-permission-set-javabin-teamteam)), and this is the finding a stolen SSO session produces. Check the source country and confirm with the user before archiving one.

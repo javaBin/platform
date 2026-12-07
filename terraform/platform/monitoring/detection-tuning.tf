@@ -246,3 +246,49 @@ resource "aws_securityhub_automation_rule" "ecs_tmp_init_root" {
 locals {
   ecs_tmp_init_team_chunks = chunklist(sort(var.registered_teams), 20)
 }
+
+# ------------------------------------------------------------------
+# Config required-tags findings on AWS-created resources
+# ------------------------------------------------------------------
+
+# The required-tags rule (main.tf) flags network interfaces that ECS Fargate,
+# Lambda and ELB create, and automated RDS snapshots that AWS names and tags
+# itself. Terraform's default_tags never reach them, so the rule cannot pass
+# on them. The owning service or instance is tagged. Everything else stays
+# under the rule.
+resource "aws_securityhub_automation_rule" "required_tags_aws_managed" {
+  rule_name   = "${var.project}-accepted-required-tags-aws-managed"
+  description = "Required-tags findings on AWS-created ENIs and automated RDS snapshots (cannot be tagged by Terraform)."
+  rule_order  = 4
+  rule_status = "ENABLED"
+
+  criteria {
+    title {
+      comparison = "PREFIX"
+      value      = "${var.project}-required-tags"
+    }
+    resource_id {
+      comparison = "PREFIX"
+      value      = "arn:aws:ec2:${var.region}:${var.aws_account_id}:network-interface/"
+    }
+    resource_id {
+      comparison = "PREFIX"
+      value      = "arn:aws:rds:${var.region}:${var.aws_account_id}:snapshot:rds:"
+    }
+  }
+
+  actions {
+    type = "FINDING_FIELDS_UPDATE"
+    finding_fields_update {
+      workflow {
+        status = "SUPPRESSED"
+      }
+      note {
+        text       = "Accepted: AWS-created ENIs and automated RDS snapshots cannot take Terraform default_tags; the owning service or instance is tagged."
+        updated_by = "${var.project}-platform-terraform"
+      }
+    }
+  }
+
+  depends_on = [aws_securityhub_account.main]
+}

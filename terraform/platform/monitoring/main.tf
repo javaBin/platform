@@ -150,6 +150,9 @@ resource "aws_cloudwatch_event_rule" "config_compliance" {
     detail-type = ["Config Rules Compliance Change"]
     detail = {
       configRuleName = ["${var.project}-required-tags"]
+      # AWS-created network interfaces and automated RDS snapshots cannot carry
+      # the required tags; see detection-tuning.tf.
+      resourceType = [{ "anything-but" = ["AWS::EC2::NetworkInterface", "AWS::RDS::DBSnapshot"] }]
       newEvaluationResult = {
         complianceType = ["NON_COMPLIANT"]
       }
