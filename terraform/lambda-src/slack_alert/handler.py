@@ -46,18 +46,10 @@ def _dedup_table():
 
 
 def _finding_dedup_key(finding):
-    """Build a dedup key from a Security Hub finding.
-
-    ECR image findings are keyed by repository and title, not by image digest:
-    one CVE on several digests of the same repository is one actionable item,
-    and a rebuild must not re-alert for a CVE that was already posted.
-    """
+    """Build a dedup key from a Security Hub finding."""
     resources = finding.get("Resources", [])
-    title_hash = hashlib.sha256(finding.get("Title", "").encode()).hexdigest()[:12]
-    ecr = (resources[0].get("Details") or {}).get("AwsEcrContainerImage") if resources else None
-    if ecr:
-        return f"ecr:{ecr.get('RepositoryName', 'unknown')}:{title_hash}"
     resource_arn = resources[0].get("Id", "unknown") if resources else "unknown"
+    title_hash = hashlib.sha256(finding.get("Title", "").encode()).hexdigest()[:12]
     return f"{resource_arn}:{title_hash}"
 
 
