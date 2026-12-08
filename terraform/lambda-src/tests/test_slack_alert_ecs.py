@@ -18,6 +18,8 @@ class FakeTable:
         return {"Item": item} if item else {}
 
     def put_item(self, Item, ConditionExpression=None):
+        if ConditionExpression is not None:
+            assert ConditionExpression == "attribute_not_exists(finding_key)", ConditionExpression
         if ConditionExpression and Item["finding_key"] in self.items:
             raise ConditionalCheckFailed()
         self.items[Item["finding_key"]] = Item
