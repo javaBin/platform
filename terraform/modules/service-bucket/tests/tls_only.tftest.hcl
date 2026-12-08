@@ -16,12 +16,15 @@ run "denies_insecure_transport" {
   command = apply
 
   assert {
-    condition     = strcontains(aws_s3_bucket_policy.tls_only.policy, "\"aws:SecureTransport\":\"false\"")
-    error_message = "Bucket policy must deny requests where aws:SecureTransport is false."
-  }
-
-  assert {
-    condition     = strcontains(aws_s3_bucket_policy.tls_only.policy, "\"Effect\":\"Deny\"")
-    error_message = "The TLS statement must be a Deny."
+    condition = anytrue([
+      for st in jsondecode(aws_s3_bucket_policy.tls_only.policy).Statement :
+      st.Effect == "Deny"
+      && st.Principal == "*"
+      && st.Action == "s3:*"
+      && st.Condition.Bool["aws:SecureTransport"] == "false"
+      && contains(st.Resource, aws_s3_bucket.this.arn)
+      && contains(st.Resource, "${aws_s3_bucket.this.arn}/*")
+    ])
+    error_message = "Bucket policy must deny every action on the bucket and its objects when aws:SecureTransport is false."
   }
 }
