@@ -53,6 +53,9 @@ jobs:
       - name: Lambda tests
         run: python3 -m unittest discover -s terraform/lambda-src/tests -v
 
+      - name: Terraform module tests
+        run: terraform -chdir=terraform/modules/service-bucket init -backend=false -input=false && terraform -chdir=terraform/modules/service-bucket test
+
   # --------------------------------------------------------------------------
   # Plan — terraform init, validate, fmt, plan
   # --------------------------------------------------------------------------
