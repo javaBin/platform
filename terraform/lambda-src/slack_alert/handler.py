@@ -53,27 +53,35 @@ def _finding_dedup_key(finding):
     return f"{resource_arn}:{title_hash}"
 
 
-def is_finding_already_alerted(dedup_key):
-    """Check DynamoDB for an existing alert entry."""
-    try:
-        resp = _dedup_table().get_item(Key={"finding_key": dedup_key})
-        return "Item" in resp
-    except Exception as e:
-        logger.warning("DynamoDB dedup check failed (allowing alert): %s", e)
-        return False
+def claim_finding_alert(dedup_key):
+    """Atomically claim the right to post an alert for dedup_key.
 
-
-def record_finding_alert(dedup_key):
-    """Write dedup entry with TTL."""
+    Returns True when this invocation wrote the entry and should post, False when
+    an entry already exists. A conditional put makes check-and-record one step, so
+    two concurrent SNS deliveries of the same finding cannot both post. If DynamoDB
+    is unavailable the alert is posted (fail open, as before).
+    """
     try:
         expires_at = int(time.time()) + (DEDUP_TTL_DAYS * 86400)
-        _dedup_table().put_item(Item={
-            "finding_key": dedup_key,
-            "alerted_at": datetime.now(timezone.utc).isoformat(),
-            "expires_at": expires_at,
-        })
+        _dedup_table().put_item(
+            Item={
+                "finding_key": dedup_key,
+                "alerted_at": datetime.now(timezone.utc).isoformat(),
+                "expires_at": expires_at,
+            },
+            ConditionExpression="attribute_not_exists(finding_key)",
+        )
+        return True
     except Exception as e:
-        logger.warning("DynamoDB dedup write failed: %s", e)
+        if _is_conditional_check_failed(e):
+            return False
+        logger.warning("DynamoDB dedup claim failed (allowing alert): %s", e)
+        return True
+
+
+def _is_conditional_check_failed(error):
+    response = getattr(error, "response", None) or {}
+    return response.get("Error", {}).get("Code") == "ConditionalCheckFailedException"
 
 # ---------------------------------------------------------------------------
 # CI resource suppression — track resources managed by CI, suppress noisy findings
@@ -819,10 +827,9 @@ def format_compliance_alert(parsed):
     # DynamoDB dedup for compliance alerts
     rule_name = detail.get("configRuleName", "unknown")
     dedup_key = f"compliance:{resource_id}:{rule_name}"
-    if is_finding_already_alerted(dedup_key):
+    if not claim_finding_alert(dedup_key):
         logger.info("Compliance alert suppressed (already alerted): %s", dedup_key)
         return None
-    record_finding_alert(dedup_key)
 
     compliance = detail.get("newEvaluationResult", {}).get("complianceType", "UNKNOWN")
     short_type = resource_type.replace("AWS::", "").replace("::", " ")
@@ -943,10 +950,9 @@ def format_guardduty_finding(parsed):
     if finding_type == "Policy:IAMUser/RootCredentialUsage":
         hour_key = datetime.now(timezone.utc).strftime("%Y-%m-%d-%H")
         dedup_key = f"guardduty:root:{hour_key}"
-        if is_finding_already_alerted(dedup_key):
+        if not claim_finding_alert(dedup_key):
             logger.info("GuardDuty root credential finding suppressed (hourly dedup): %s", title)
             return None
-        record_finding_alert(dedup_key)
 
     # Suppress findings for resources recently managed by CI
     resource = detail.get("resource", {})
@@ -1045,10 +1051,9 @@ def format_securityhub_finding(parsed):
 
     # DynamoDB dedup — suppress if already alerted for this resource+finding
     dedup_key = _finding_dedup_key(finding)
-    if is_finding_already_alerted(dedup_key):
+    if not claim_finding_alert(dedup_key):
         logger.info("Security Hub finding suppressed (already alerted): %s", dedup_key)
         return None
-    record_finding_alert(dedup_key)
 
     sev_emoji = {
         "CRITICAL": ":red_circle:",
@@ -1197,10 +1202,9 @@ def format_ecs_service_impaired(parsed):
 
     day = (parsed.get("time") or datetime.now(timezone.utc).isoformat())[:10]
     dedup_key = f"ecs-start-impaired:{service_arn}:{day}"
-    if is_finding_already_alerted(dedup_key):
+    if not claim_finding_alert(dedup_key):
         logger.info("Suppressed repeat ECS start-impaired alert: %s", dedup_key)
         return None
-    record_finding_alert(dedup_key)
 
     events_url = (f"https://{region}.console.aws.amazon.com/ecs/v2/clusters/{cluster}"
                   f"/services/{service}/events?region={region}")
