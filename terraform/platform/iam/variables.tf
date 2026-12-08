@@ -43,6 +43,12 @@ variable "github_registry_repo_id" {
   default     = "1175355770"
 }
 
+variable "github_vaultwarden_image_repo_id" {
+  description = "GitHub repository ID of <org>/vaultwarden-image, pinned in the immutable OIDC subject of the ci-vaultwarden-image role"
+  type        = string
+  default     = "1488242739"
+}
+
 variable "apply_gate_role_arn" {
   description = "ARN of the apply-gate Lambda role (for team role trust policy)"
   type        = string

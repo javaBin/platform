@@ -6,7 +6,8 @@
 ################################################################################
 
 resource "aws_iam_role" "ci_vaultwarden_image" {
-  name = "${var.project}-ci-vaultwarden-image"
+  name                 = "${var.project}-ci-vaultwarden-image"
+  permissions_boundary = local.org_boundary_arn
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -19,7 +20,11 @@ resource "aws_iam_role" "ci_vaultwarden_image" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_org}/vaultwarden-image:ref:refs/heads/main"
+          # Legacy and immutable subject forms of the same repo, both main only.
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:${var.github_org}/vaultwarden-image:ref:refs/heads/main",
+            "repo:${var.github_org}@${var.github_org_id}/vaultwarden-image@${var.github_vaultwarden_image_repo_id}:ref:refs/heads/main",
+          ]
         }
       }
     }]
