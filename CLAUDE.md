@@ -83,6 +83,7 @@ Migration happens later per-app at developer's pace — apps move from old ALB/E
 | `docs/cognito-google-setup.md` | Cognito + Google Workspace IdP setup |
 | `docs/apply-gate.md` | Apply gate: credential broker, HMAC overrides, security model |
 | `docs/cost-management.md` | Budgets, anomaly detection, cost-allocation tags, CUR, Config recording, log retention |
+| `docs/vaultwarden.md` | Vaultwarden on the legacy `vaultwardenstack` CDK stack: drift warning (a `cdk deploy` rolls it back to 1.34.3) |
 
 ### Terraform — Platform (CI-applied)
 ```
